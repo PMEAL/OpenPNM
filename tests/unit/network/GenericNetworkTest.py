@@ -181,6 +181,20 @@ class NetworkTest:
         assert np.size(a) == 17
         assert np.all(np.isin([0, 1], a))
 
+    @pytest.mark.parametrize("include_input", [False, np.bool_(False)],
+                             ids=["python-bool", "numpy-bool"])
+    def test_find_nearby_pores_exclude_input(self, include_input):
+        nearby = self.net.find_nearby_pores(
+            pores=[0, 1], r=1, include_input=include_input
+        )
+        np.testing.assert_array_equal(nearby[0], [10, 100])
+        np.testing.assert_array_equal(nearby[1], [2, 11, 101])
+
+        flattened = self.net.find_nearby_pores(
+            pores=[0, 1], r=1, flatten=True, include_input=include_input
+        )
+        np.testing.assert_array_equal(flattened, [2, 10, 11, 100, 101])
+
     def test_get_incidence_matrix(self):
         net = op.network.Demo([4, 4, 1])
         assert net._im == {}
