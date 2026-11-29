@@ -14,8 +14,6 @@ def network_to_stl(network, filename=None, maxsize='auto',
     ----------
     network : Network.
         The network containing the desired data.
-    phases : list[Phase] (place holder, default is None).
-        List of phases containing the desired data.
     filename : str (optional).
         The name of the file containing the data to export.
     maxsize : a float or a string "auto" (optional).

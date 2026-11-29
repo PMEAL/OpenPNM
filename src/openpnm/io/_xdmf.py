@@ -17,10 +17,11 @@ def project_to_xdmf(project, filename=''):
 
     Parameters
     ----------
-    network : Network
-        The network containing the desired data
-    phases : list[Phase] (optional, default is None)
-        A list of phase objects whose data are to be included
+    project : Project
+        The project whose data are written to the file
+    filename : str, optional
+        The name of the file to write.  If not given the file is named
+        after the project
 
     Notes
     -----
