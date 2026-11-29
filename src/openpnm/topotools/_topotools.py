@@ -1108,7 +1108,7 @@ def reduce_coordination(network, z):
 
     Parameters
     ----------
-    target : Network
+    network : Network
         The network whose throats are to be trimmed
     z : scalar
         The desired average coordination number.  It is not possible to specify
