@@ -47,9 +47,9 @@ def series_resistors(
     Parameters
     ----------
     %(phase)s
-    pore_conductivity : str
+    pore_thermal_conductivity : str
         %(dict_blurb)s thermal conductivity
-    throat_conductivity : str
+    throat_thermal_conductivity : str
         %(dict_blurb)s throat thermal conductivity
     size_factors : str
         %(dict_blurb)s conduit diffusive size factors
