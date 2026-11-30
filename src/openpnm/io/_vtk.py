@@ -36,14 +36,11 @@ def project_to_vtk(project, filename="",
 
     Parameters
     ----------
-    network : Network
-        The Network containing the data to be written
-    phases : list, optional
-        A list containing Phase(s) containing data to be
-        written
+    project : Project
+        The project containing the network and phase data to be written
     filename : str, optional
         Filename to write data.  If no name is given the file is named
-        after the network
+        after the project
     fill_nans : scalar
         The value to use to replace NaNs with.  The VTK file format does
         not work with NaNs, so they must be dealt with.  The default is

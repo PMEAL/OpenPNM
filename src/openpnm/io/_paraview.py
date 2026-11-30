@@ -10,8 +10,8 @@ def project_to_paraview(project, filename):  # pragma: no cover
 
     Parameters
     ----------
-    network : Network
-        The network containing the desired data.
+    project : Project
+        The project containing the network to export.
     filename : str
         Path to saved .vtp file.
 

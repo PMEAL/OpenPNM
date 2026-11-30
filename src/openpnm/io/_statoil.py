@@ -20,9 +20,6 @@ def network_from_statoil(path, prefix):
     prefix : str
         The file name prefix on each file. The data files are stored
         as \<prefix\>_node1.dat.
-    network : Network
-        If given then the data will be loaded on it and returned.  If not
-        given, a Network will be created and returned.
 
     Returns
     -------

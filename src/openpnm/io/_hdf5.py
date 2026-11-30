@@ -12,11 +12,11 @@ def project_to_hdf5(project, filename=''):
 
     Parameters
     ----------
-    network : Network
-        The network containing the desired data
-
-    phases : list[Phase]s (optional, default is none)
-        A list of phase objects whose data are to be included
+    project : Project
+        The project whose data are written to the file
+    filename : str, optional
+        The name of the file to write.  If not given the file is named
+        after the project
 
     Returns
     -------
