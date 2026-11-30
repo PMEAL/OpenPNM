@@ -752,7 +752,7 @@ class Network(Domain):
     def find_nearby_pores(self, pores, r, flatten=False, include_input=False):
         r"""
         Find all pores within a given radial distance of the input pore(s)
-        regardless of whether or not they are toplogically connected.
+        regardless of whether or not they are topologically connected.
 
         Parameters
         ----------
@@ -760,25 +760,21 @@ class Network(Domain):
             The list of pores for whom nearby neighbors are to be found
         r : scalar
             The maximum radius within which the search should be performed
-        include_input : bool
-            Controls whether the input pores should be included in the
-            list of pores nearby the *other pores* in the input list.
-            So if ``pores=[1, 2]`` and 1 and 2 are within ``r`` of each
-            other, then 1 will be included in the returned for pores
-            near 2, and vice-versa *if* this argument is ``True``.
-            The default is ``False``.
         flatten : bool
-            If ``True`` returns a single list of all pores that match the
-            criteria, otherwise returns an array containing a sub-array for
-            each input pore, where each sub-array contains the pores that
-            are nearby to each given input pore.  The default is False.
+            If ``True``, return a single array of unique nearby pore indices.
+            If ``False`` (default), return a list of arrays in input order.
+        include_input : bool
+            If ``False`` (default), exclude all input pores from the result.
+            If ``True``, allow an input pore to appear as a neighbor of
+            another input pore within ``r``. A pore is always excluded
+            from its own neighbor list.
 
         Returns
         -------
-            A list of pores which are within the given spatial distance.
-            If a list of N pores is supplied, then a an N-long list of
-            such lists is returned.  The returned lists each contain the
-            pore for which the neighbors were sought.
+        numpy.ndarray or list of numpy.ndarray
+            Indices of pores within ``r``, subject to ``include_input``.
+            With ``flatten=False``, each array contains the neighbors of
+            the corresponding input pore. An empty input returns an empty array.
 
         Examples
         --------
@@ -815,7 +811,7 @@ class Network(Domain):
         temp = np.concatenate((Ps_within_r))
         Pn = np.unique(temp).astype(np.int64)
         # Remove inputs if necessary
-        if include_input is False:
+        if not include_input:
             Pn = Pn[~np.isin(Pn, pores)]
         # Convert list of lists to a list of ndarrays
         if flatten is False:
