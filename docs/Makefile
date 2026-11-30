@@ -45,7 +45,8 @@ clean:
 	find . -name "generated" | xargs rm -rf
 
 html:
-	$(SPHINXBUILD) -b html $(ALLSPHINXOPTS) $(BUILDDIR)/html -j auto
+	# Parallel viewcode merges can mix module prefixes in source-to-API links.
+	$(SPHINXBUILD) -b html $(ALLSPHINXOPTS) $(BUILDDIR)/html -j 1
 	@echo
 	@echo "Build finished. The HTML pages are in $(BUILDDIR)/html."
 
