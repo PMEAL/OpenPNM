@@ -124,6 +124,13 @@ class ConduitLengthsTest:
         assert_allclose(L_actual, L_desired)
         self.net["pore.diameter"][0] = 0.5
 
+    def test_cubes_and_cuboids_overlapping_equal_pores(self):
+        net = op.network.Cubic(shape=[2, 1, 1], spacing=1.0)
+        net["pore.diameter"] = 1.2
+        net["throat.diameter"] = 0.4
+        L_actual = mods.cubes_and_cuboids(net)
+        assert_allclose(L_actual, [[0.5, 1e-15, 0.5]])
+
     def test_squares_and_rectangles(self):
         L_actual = mods.squares_and_rectangles(self.net)
         L_desired = np.array([[0.25, 0.3, 0.45],
