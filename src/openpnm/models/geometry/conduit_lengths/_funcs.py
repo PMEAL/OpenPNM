@@ -410,6 +410,9 @@ def cubes_and_cuboids(
     L2[mask] = (L_ctc - L1)[mask]
     mask = (Lt < 0) & (L2 > L1)
     L1[mask] = (L_ctc - L2)[mask]
+    # Equal-sized pores split the spacing evenly
+    mask = (Lt < 0) & (L1 == L2)
+    L1[mask] = L2[mask] = (L_ctc / 2)[mask]
     Lt = np.maximum(Lt, 1e-15)
     return np.vstack((L1, Lt, L2)).T
 
