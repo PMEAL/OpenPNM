@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import numpy as np
 
@@ -33,6 +34,33 @@ class VTKTest:
         op.io.project_to_vtk(self.net.project, filename=fname)
         assert fname.is_file()
         os.remove(fname)
+
+    def test_components_and_association(self, tmp_path):
+        # A 2x2 square has four pores and four throats; length alone is ambiguous.
+        pn = op.network.Cubic(shape=[2, 2, 1])
+        assert pn.Np == pn.Nt == 4
+        phase = op.phase.Phase(network=pn)
+        pn['throat.size_factors'] = np.arange(12).reshape(4, 3)
+        phase['pore.velocities'] = np.arange(8).reshape(4, 2)
+        phase['throat.weights'] = np.arange(4)
+        pn['pore.single'] = np.arange(4)
+        fname = tmp_path / 'components.vtp'
+        op.io.project_to_vtk(pn.project, filename=fname)
+        piece = ET.parse(fname).find('PolyData/Piece')
+        fields = [
+            ('CellData', 'network', 'throat.size_factors', pn),
+            ('PointData', 'phase', 'pore.velocities', phase),
+            ('CellData', 'phase', 'throat.weights', phase),
+            ('PointData', 'network', 'pore.single', pn),
+        ]
+        for association, owner, name, obj in fields:
+            vtk_name = f'{owner} | properties | ' + name.replace('.', ' | ')
+            elem = piece.find(f'{association}/DataArray[@Name="{vtk_name}"]')
+            assert elem is not None
+            values = obj[name].reshape(4, -1)
+            assert int(elem.get('NumberOfComponents')) == values.shape[1]
+            np.testing.assert_array_equal(np.fromstring(elem.text, sep=' '),
+                                          values.ravel())
 
     def test_save_single_phase_simulation(self, tmpdir):
         fname = Path(tmpdir, 'test_save_vtk_1.vtp')
