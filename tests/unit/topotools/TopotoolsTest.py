@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from numpy.testing import assert_allclose
+from numpy.testing import assert_allclose, assert_array_equal
 
 import openpnm as op
 from openpnm import topotools
@@ -227,6 +227,44 @@ class TopotoolsTest:
         trimmers = pn['throat.random'] < 0.25
         topotools.trim(pn, throats=pn.Ts[trimmers])
         assert ~np.any(pn['throat.random'] < 0.25)
+
+    def test_trim_pores_and_all_throats(self):
+        net = op.network.Cubic(shape=[4, 1, 1])
+        phase = op.phase.Phase(network=net)
+        phase['pore.index'] = net.Ps
+        phase['throat.index'] = net.Ts
+        alg = op.algorithms.FickianDiffusion(network=net, phase=phase)
+        alg.set_value_BC(pores=[1, 3], values=[0.5, 1.0])
+        net.get_adjacency_matrix()
+        net.get_incidence_matrix()
+        topotools.trim(net, pores=[0], throats=net.Ts)
+
+        assert net.Np == phase.Np == alg.Np == 3
+        assert net.Nt == phase.Nt == alg.Nt == 0
+        assert net['throat.conns'].shape == (0, 2)
+        assert_array_equal(phase['pore.index'], [1, 2, 3])
+        assert_array_equal(phase['throat.index'], [])
+        assert_array_equal(alg['pore.bc.value'], [0.5, np.nan, 1.0])
+        assert net.get_adjacency_matrix().shape == (3, 3)
+        assert net.get_incidence_matrix().shape == (3, 0)
+
+    def test_trim_by_pore_and_throat_masks(self):
+        net = op.network.Cubic(shape=[3, 3, 1])
+        conns = net['throat.conns'].copy()
+        phase = op.phase.Phase(network=net)
+        phase['throat.index'] = net.Ts
+        phase['pore.vector'] = np.arange(net.Np * 2).reshape(-1, 2)
+        remove_pores = np.isin(net.Ps, [2, 5])
+        remove_throats = np.isin(net.Ts, [0, len(conns) - 1])
+        keep_throats = ~remove_throats & ~np.isin(conns, [2, 5]).any(axis=1)
+        remaining = {old: new for new, old in enumerate(net.Ps[~remove_pores])}
+        expected_conns = [[remaining[i], remaining[j]] for i, j in conns[keep_throats]]
+        topotools.trim(net, pores=remove_pores, throats=remove_throats)
+
+        assert_array_equal(net['throat.conns'], expected_conns)
+        assert_array_equal(phase['throat.index'], np.flatnonzero(keep_throats))
+        assert_array_equal(phase['pore.vector'],
+                           np.arange(18).reshape(-1, 2)[~remove_pores])
 
     def test_iscoplanar(self):
         # Generate planar points with several parallel vectors at start

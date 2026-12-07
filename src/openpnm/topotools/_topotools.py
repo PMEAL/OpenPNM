@@ -163,67 +163,50 @@ def trim(network, pores=[], throats=[]):
     network : Network
         The Network from which pores or throats should be removed
     pores (or throats) : array_like
-        The indices of the of the pores or throats to be removed from the
-        network.
+        Indices or boolean masks of the pores or throats to remove.
+        Throats incident to removed pores are removed as well. At least
+        one pore must remain; the network may have no remaining throats.
 
     """
     pores = network._parse_indices(pores)
     throats = network._parse_indices(throats)
-    Pkeep = np.copy(network['pore.all'])
-    Tkeep = np.copy(network['throat.all'])
-    if np.size(pores) > 0:
+    if not pores.size and not throats.size:
+        return
+
+    conns = network['throat.conns']
+    Pkeep = np.ones(network.Np, dtype=bool)
+    Tkeep = np.ones(network.Nt, dtype=bool)
+    if pores.size:
         Pkeep[pores] = False
         if not np.any(Pkeep):
             raise Exception('Cannot delete ALL pores')
-        # # Performing customized find_neighbor_throats which is much faster,
-        # # but not general for other types of queries
-        # temp = np.in1d(network['throat.conns'].flatten(), pores)
-        # temp = np.reshape(temp, (network.Nt, 2))
-        # Ts = np.any(temp, axis=1)
-        # Ts = network.Ts[Ts]
-        Ts = network.find_neighbor_throats(pores=~Pkeep, mode='union')
-        if len(Ts) > 0:
-            Tkeep[Ts] = False
-    if np.size(throats) > 0:
-        Tkeep[throats] = False
-        # The following IF catches the special case of deleting ALL throats
-        # It removes all throat props, adds 'all', and skips rest of function
-        if not np.any(Tkeep):
-            logger.info('Removing ALL throats from network')
-            for item in list(network.keys()):
-                if item.split('.', 1)[0] == 'throat':
-                    del network[item]
-            network['throat.all'] = np.array([], ndmin=1)
-            return
+        # A throat survives exactly when both endpoint pores survive.
+        # Use the existing connectivity instead of building an incidence matrix.
+        Tkeep &= Pkeep[conns[:, 0]]
+        Tkeep &= Pkeep[conns[:, 1]]
+    Tkeep[throats] = False
 
-    # Temporarily store throat conns and pore map for processing later
-    Np_old = network.Np
-    Nt_old = network.Nt
-    Pkeep_inds = np.where(Pkeep)[0]
-    Tkeep_inds = np.where(Tkeep)[0]
-    Pmap = np.ones((network.Np,), dtype=int)*-1
-    tpore1 = network['throat.conns'][:, 0]
-    tpore2 = network['throat.conns'][:, 1]
+    Ps = np.flatnonzero(Pkeep)
+    Ts = np.flatnonzero(Tkeep)
+    trim_pores = Ps.size < Pkeep.size
+    trim_throats = Ts.size < Tkeep.size
+    if trim_pores:
+        # The prefix sum gives each retained pore its new consecutive index.
+        mapping = np.cumsum(Pkeep, dtype=np.intp) - 1
+        conns = mapping[conns[Ts]]
+    elif trim_throats:
+        conns = conns[Ts]
 
-    # Delete specified pores and throats from all objects
+    # Keep every project's pore/throat arrays aligned, including empty
+    # arrays when the operation removes the final throat.
     for obj in network.project:
-        if (obj.Np == Np_old) and (obj.Nt == Nt_old):
-            Ps = Pkeep_inds
-            Ts = Tkeep_inds
-        for key in list(obj.keys()):
-            temp = obj.pop(key)
-            if key.split('.', 1)[0] == 'throat':
-                obj.update({key: temp[Ts]})
-            if key.split('.', 1)[0] == 'pore':
-                obj.update({key: temp[Ps]})
-
-    # Remap throat connections
-    Pmap[Pkeep] = np.arange(0, np.sum(Pkeep))
-    Tnew1 = Pmap[tpore1[Tkeep]]
-    Tnew2 = Pmap[tpore2[Tkeep]]
-    network.update({'throat.conns': np.vstack((Tnew1, Tnew2)).T})
-
-    # Clear adjacency and incidence matrices which will be out of date now
+        for key, value in obj.items():
+            if trim_pores and key.startswith('pore.'):
+                obj.update({key: value[Ps]})
+            elif trim_throats and key.startswith('throat.'):
+                if obj is not network or key != 'throat.conns':
+                    obj.update({key: value[Ts]})
+    network.update({'throat.conns': conns})
     network._am.clear()
     network._im.clear()
 
