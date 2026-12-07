@@ -252,6 +252,31 @@ class TopotoolsTest:
         assert np.any(np.isnan(pn['pore.test_int']))
         assert pn['pore.test_bool'].sum() < pn['pore.test_bool'].size
 
+    @pytest.mark.parametrize("staged", [True, False])
+    def test_extend_empty_network(self, staged):
+        pn = op.network.Network()
+        coords = np.array([[1, 1, 0], [2, 2, 0], [1, 2, 0]])
+        conns = np.array([[0, 1], [1, 2]])
+        if staged:
+            topotools.extend(pn, coords=coords, labels="new")
+            assert pn.Np == 3 and pn.Nt == 0
+            topotools.extend(pn, conns=conns, labels="new")
+        else:
+            topotools.extend(pn, coords=coords, conns=conns, labels="new")
+        np.testing.assert_array_equal(pn.coords, coords)
+        np.testing.assert_array_equal(pn.conns, conns)
+        np.testing.assert_array_equal(pn.pores("new"), [0, 1, 2])
+        np.testing.assert_array_equal(pn.throats("new"), [0, 1])
+
+    @pytest.mark.parametrize("endpoint", [-1, 2])
+    def test_extend_checks_endpoints_before_mutation(self, endpoint):
+        pn = op.network.Network()
+        with pytest.raises(ValueError, match="non-existent pores"):
+            topotools.extend(pn, coords=[[0, 0, 0], [1, 0, 0]],
+                             conns=[[0, endpoint]])
+        assert "pore.coords" not in pn
+        assert "throat.conns" not in pn
+
     def test_stitch_radius_no_connections(self):
         Nx, Ny, Nz = (10, 10, 1)
         Lc = 1e-4
