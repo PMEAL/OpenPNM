@@ -1,6 +1,7 @@
 import numpy as _np
 import scipy.constants as _const
 from openpnm.models import _doctxt
+from openpnm.models.physics.dimensionless import peclet
 from openpnm.models.physics._utils import _poisson_conductance
 
 
@@ -172,19 +173,13 @@ def taylor_aris_diffusion(phase,
     F = network[size_factors]
 
     # Fetch model parameters
-    A1, A2 = network[pore_area][cn].T
-    At = network[throat_area]
     D1, D2 = phase[pore_diffusivity][cn].T
     Dt = phase[throat_diffusivity]
-    P = phase[pore_pressure]
-    gh = phase[throat_hydraulic_conductance]
-
-    # Calculate Peclet number
-    Qt = -gh * _np.diff(P[cn], axis=1).squeeze()
-    u1, ut, u2 = [Qt/Ai for Ai in [A1, At, A2]]
-    Pe1 = u1 * ((4 * A1 / _np.pi) ** 0.5) / D1
-    Pe2 = u2 * ((4 * A2 / _np.pi) ** 0.5) / D2
-    Pet = ut * ((4 * At / _np.pi) ** 0.5) / Dt
+    Pe1, Pet, Pe2 = peclet(
+        phase, pore_area=pore_area, throat_area=throat_area,
+        pore_diffusivity=pore_diffusivity, throat_diffusivity=throat_diffusivity,
+        pore_pressure=pore_pressure, throat_hydraulic_conductance=throat_hydraulic_conductance,
+    ).T
 
     if F.ndim > 1:
         g1 = D1 * (1 + Pe1**2 / 192) * F[:, 0]
