@@ -253,6 +253,12 @@ class Transport(Algorithm):
         """Ensures the linear system Ax = b doesn't contain any nans/infs."""
         if np.isfinite(self.A.data).all() and np.isfinite(self.b).all():
             return
+        # Don't retain a rejected system: the caller may repair the inputs
+        # and rerun this algorithm. Keep the cache for successful systems.
+        self._A = None
+        self._pure_A = None
+        self._b = None
+        self._pure_b = None
         raise Exception("A or b contains inf/nan values")
 
     def rate(self, pores=[], throats=[], mode='group'):

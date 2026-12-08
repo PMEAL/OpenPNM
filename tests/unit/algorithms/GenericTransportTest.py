@@ -88,6 +88,24 @@ class TransportTest:
             phase["throat.diffusive_conductance"][1] = np.inf
             alg.run()
 
+    @pytest.mark.parametrize("cache", [True, False])
+    def test_retry_after_nonfinite_conductance(self, cache):
+        net = op.network.Cubic(shape=[3, 1, 1])
+        phase = op.phase.Phase(network=net)
+        prop = "throat.diffusive_conductance"
+        phase[prop] = [1.0, np.nan]
+        alg = op.algorithms.FickianDiffusion(network=net, phase=phase)
+        alg.settings.cache = cache
+        alg.set_value_BC(pores=[0, 2], values=[1.0, 0.0])
+        with pytest.raises(Exception, match="A or b contains inf/nan values"):
+            alg.run()
+
+        phase[prop][1] = 3.0
+        alg.run()
+        # g_left * (1 - c) = g_right * c at the interior pore.
+        nt.assert_allclose(alg.x, [1.0, 0.25, 0.0])
+        nt.assert_allclose(alg.rate(throats=[0, 1], mode="single"), [0.75, 0.75])
+
     def test_ill_defined_settings(self):
         net = op.network.Cubic(shape=[5, 1, 1])
         phase = op.phase.Phase(network=net)
