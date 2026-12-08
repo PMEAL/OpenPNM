@@ -1,4 +1,5 @@
 import chemicals
+import numpy as np
 from numpy.testing import assert_allclose, assert_approx_equal
 
 import openpnm as op
@@ -65,7 +66,31 @@ class SurfaceTensionTest:
                 'rhoms': 'pore.molar_density.*',
             })
         s_ref = chemicals.interface.Winterfeld_Scriven_Davis(**args)
-        assert_allclose(s_ref, s_calc, rtol=1e-2, atol=0)
+        assert_allclose(s_ref, s_calc, rtol=1e-12, atol=0)
+
+    def test_mixture_wsd_uses_volume_fractions_per_pore(self):
+        net = op.network.Cubic(shape=[4, 1, 1])
+        a, b = (op.phase.Species(network=net, species=name)
+                for name in ('water', 'benzene'))
+        mix = op.phase.LiquidMixture(network=net, components=[a, b])
+        x = np.array([1.0, 0.5, 0.5, 0.0])
+        mix.x(a, x)
+        mix.x(b, 1 - x)
+        # Use unequal molar volumes; with equal surface tensions the answer
+        # must still be the common value at every mole fraction.
+        a['param.molecular_weight'] = 20.0  # g/mol
+        b['param.molecular_weight'] = 80.0
+        a['pore.density'] = 1000.0  # kg/m3
+        b['pore.density'] = [1000.0, 1000.0, 2000.0, 1000.0]
+        a['pore.surface_tension'] = 0.04
+        b['pore.surface_tension'] = 0.04
+        model = op.models.phase.surface_tension.liquid_mixture_wsd
+        assert_allclose(model(mix), 0.04, rtol=1e-12, atol=0)
+        # The two equimolar pores have volume fractions 1/5 and 1/3 for a.
+        b['pore.surface_tension'] = 0.09
+        expected = [0.04, (0.2/5 + 0.3*4/5)**2,
+                    (0.2/3 + 0.3*2/3)**2, 0.09]
+        assert_allclose(model(mix), expected, rtol=1e-12, atol=0)
 
     def test_generic_chemicals_for_pure_liq(self):
         mods = [

@@ -111,7 +111,7 @@ def liquid_mixture_wsd(
     MWs='param.molecular_weight.*',
 ):
     r"""
-    Computes the surface tension of a liqiud mixture with its own vapor using
+    Computes the surface tension of a liquid mixture with its own vapor using
     the correlation in [1]
 
     Parameters
@@ -128,19 +128,20 @@ def liquid_mixture_wsd(
 
     References
     ----------
-    [1] Winterfeld, Scriven, and Davis
+    [1] Winterfeld, P. H., L. E. Scriven and H. T. Davis (1978).
+        AIChE Journal 24, 1010–1014. https://doi.org/10.1002/aic.690240610
 
     """
     sigmas = phase.get_comp_vals(sigmas)
     xs = phase['pore.mole_fraction']
     rhos = phase.get_comp_vals(rhos)  # kg/m3
     MWs = phase.get_comp_vals(MWs)  # g/mol
-    rhoms = {k: rhos[k]/(MWs[k]/1000) for k in xs.keys()}  # mol/m3
-    rhom_mix = np.vstack([rhoms[k]*xs[k] for k in xs.keys()]).sum(axis=0)
-    sigma = 0.0
-    for i, ki in enumerate(xs.keys()):
-        for j, kj in enumerate(xs.keys()):
-            num = xs[ki]*xs[kj]*(rhom_mix**2)*(sigmas[ki]*sigmas[kj])**0.5
-            denom = rhoms[ki]*rhoms[kj]
-            sigma += num/denom
-    return sigma
+    # With additive molar volumes, phi_i = x_i V_i / sum_j(x_j V_j).
+    # The WSD double sum is (sum_i phi_i sqrt(sigma_i))^2.
+    weighted_sum = 0.0
+    total_volume = 0.0
+    for k in xs:
+        volume = xs[k] * (MWs[k] / 1000) / rhos[k]  # m3 per mol of mixture
+        total_volume += volume
+        weighted_sum += volume * np.sqrt(sigmas[k])
+    return (weighted_sum / total_volume)**2
