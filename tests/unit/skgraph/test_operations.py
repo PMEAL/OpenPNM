@@ -106,6 +106,14 @@ class SKGROperationsTest:
         # ax = plot_edges(net['edge.conns'], net['node.coords'])
         # ax = plot_nodes(net['node.coords'], ax=ax)
 
+    def test_trim_nodes_negative_index(self):
+        net = gen.cubic([4, 1, 1])
+        net['edge.index'] = np.arange(3)
+        net = ops.trim_nodes(net, [-1])
+        assert net['node.coords'].shape[0] == 3
+        assert np.array_equal(net['edge.conns'], [[0, 1], [1, 2]])
+        assert np.array_equal(net['edge.index'], [0, 1])
+
     def test_split_edges(self):
         net = gen.cubic([4, 4, 1])
         net['edge.label'] = np.ones(24, dtype=bool)

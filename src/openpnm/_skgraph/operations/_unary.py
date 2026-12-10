@@ -159,14 +159,15 @@ def trim_nodes(network, inds):
         inds = np.where(inds)[0]
     keep = np.ones(N_sites, dtype=bool)
     keep[inds] = False
+    conns = network[edge_prefix+'.conns']
+    edge_keep = keep[conns[:, 0]]
+    edge_keep &= keep[conns[:, 1]]
+    remapping = np.cumsum(keep) - 1
     for k, v in network.items():
         if k.startswith(node_prefix):
             network[k] = v[keep]
-    # Remove edges
-    edges = np.any(np.isin(network[edge_prefix+'.conns'], inds), axis=1)
-    network = trim_edges(network, inds=edges)
-    # Renumber conns
-    remapping = np.cumsum(keep) - 1
+        elif k.startswith(edge_prefix):
+            network[k] = v[edge_keep]
     network[edge_prefix+'.conns'] = remapping[network[edge_prefix+'.conns']]
     return network
 
