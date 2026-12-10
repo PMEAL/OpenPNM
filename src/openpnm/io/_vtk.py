@@ -1,6 +1,5 @@
 import logging
 import numpy as np
-import pandas as pd
 from xml.etree import ElementTree as ET
 from openpnm.io import project_to_dict, _parse_filename
 from openpnm.utils import Workspace
@@ -32,7 +31,9 @@ def project_to_vtk(project, filename="",
                    fill_nans=None, fill_infs=None):
     r"""
     Save network and phase data to a single vtp file for visualizing in
-    Paraview.
+    ParaView. Each row of a multidimensional property is written as one
+    tuple, with its trailing dimensions flattened in row-major order. Pore
+    properties are point data and throat properties are cell data.
 
     Parameters
     ----------
@@ -66,12 +67,8 @@ def project_to_vtk(project, filename="",
         filename = project.name
     filename = _parse_filename(filename=filename, ext="vtp")
 
-    am = project_to_dict(project=project,
-                         categorize_by=["object", "data"])
-    am = pd.json_normalize(am, sep='.').to_dict(orient='records')[0]
-    for k in list(am.keys()):
-        am[k.replace('.', ' | ')] = am.pop(k)
-    key_list = list(sorted(am.keys()))
+    am = project_to_dict(project=project, categorize_by=["object", "data"],
+                         flatten=True)
 
     points = network["pore.coords"]
     pairs = network["throat.conns"]
@@ -93,8 +90,21 @@ def project_to_vtk(project, filename="",
 
     point_data_node = piece_node.find("PointData")
     cell_data_node = piece_node.find("CellData")
-    for key in key_list:
-        array = am[key]
+    for path, array in sorted(am.items()):
+        # The property name determines the association even when Np equals Nt.
+        prop = path.rsplit(" | ", 1)[-1]
+        if prop.startswith("pore."):
+            parent, count = point_data_node, num_points
+        elif prop.startswith("throat."):
+            parent, count = cell_data_node, num_throats
+        else:
+            continue
+        if array.ndim == 0 or array.shape[0] != count:
+            continue
+        components = int(np.prod(array.shape[1:], dtype=int))
+        if components == 0:
+            continue
+        key = path.replace(".", " | ")
         if array.dtype == "O":
             logger.warning(key + " has dtype object," + " will not write to file")
         else:
@@ -112,11 +122,9 @@ def project_to_vtk(project, filename="",
                     continue
                 else:
                     array[np.isinf(array)] = fill_infs
-            element = _array_to_element(key, array)
-            if array.size == num_points:
-                point_data_node.append(element)
-            elif array.size == num_throats:
-                cell_data_node.append(element)
+            element = _array_to_element(key, array, n=components)
+            if element is not None:
+                parent.append(element)
 
     tree = ET.ElementTree(root)
     tree.write(filename)
