@@ -254,20 +254,22 @@ def extend(network, coords=[], conns=[], labels=[], **kwargs):
         coords = kwargs['pore_coords']
     coords = np.array(coords)
     conns = np.array(conns)
-    Np_old = network.num_pores()
-    Nt_old = network.num_throats()
+    Np_old = network.Np or 0
+    Nt_old = network.Nt or 0
     Np = Np_old + coords.shape[0]
     Nt = Nt_old + conns.shape[0]
-    if np.any(conns > Np):
-        raise Exception('Some throat conns point to non-existent pores')
+    if np.any(conns < 0) or np.any(conns >= Np):
+        raise ValueError('Some throat conns point to non-existent pores')
     network.update({'pore.all': np.ones([Np, ], dtype=bool),
                     'throat.all': np.ones([Nt, ], dtype=bool)})
     # Add coords and conns
     if np.size(coords) > 0:
-        coords = np.vstack((network['pore.coords'], coords))
+        if Np_old:
+            coords = np.vstack((network['pore.coords'], coords))
         network['pore.coords'] = coords
     if np.size(conns) > 0:
-        conns = np.vstack((network['throat.conns'], conns))
+        if Nt_old:
+            conns = np.vstack((network['throat.conns'], conns))
         network['throat.conns'] = conns
 
     # Increase size of any prop or label arrays already on network and phases
