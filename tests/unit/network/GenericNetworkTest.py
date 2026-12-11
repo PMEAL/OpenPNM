@@ -195,6 +195,18 @@ class NetworkTest:
         )
         np.testing.assert_array_equal(flattened, [2, 10, 11, 100, 101])
 
+    @pytest.mark.parametrize('flatten', [np.bool_(False), np.bool_(True)])
+    def test_find_nearby_pores_numpy_flatten(self, flatten):
+        actual = self.net.find_nearby_pores(
+            pores=[0, 1], r=1, flatten=flatten, include_input=np.bool_(True)
+        )
+        if flatten:
+            np.testing.assert_array_equal(actual, [0, 1, 2, 10, 11, 100, 101])
+        else:
+            assert isinstance(actual, list)
+            np.testing.assert_array_equal(actual[0], [1, 10, 100])
+            np.testing.assert_array_equal(actual[1], [0, 2, 11, 101])
+
     def test_get_incidence_matrix(self):
         net = op.network.Demo([4, 4, 1])
         assert net._im == {}

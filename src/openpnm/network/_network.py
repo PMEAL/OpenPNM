@@ -814,7 +814,7 @@ class Network(Domain):
         if not include_input:
             Pn = Pn[~np.isin(Pn, pores)]
         # Convert list of lists to a list of ndarrays
-        if flatten is False:
+        if not flatten:
             if len(Pn) == 0:  # Deal with no nearby neighbors
                 Pn = [np.array([], dtype=np.int64) for i in pores]
             else:
