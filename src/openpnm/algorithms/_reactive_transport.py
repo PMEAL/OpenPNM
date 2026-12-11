@@ -8,6 +8,7 @@ except ImportError:  # For newer Scipy
     from scipy.optimize._nonlin import TerminationCondition
 from tqdm.auto import tqdm
 from openpnm.algorithms import Transport
+from openpnm.algorithms._algorithm import isfinite
 from openpnm.utils import Docorator
 
 
@@ -106,11 +107,10 @@ class ReactiveTransport(Transport):
                 self.set_source(pores=pores, propname=propname, mode=item)
             return
         propname = self._parse_prop(propname, "pore")
-        # Check if any BC is already set in the same locations
-        locs_BC = np.zeros(self.Np, dtype=bool)
-        for item in self["pore.bc"].keys():
-            locs_BC = np.isfinite(self[f"pore.bc.{item}"])
-        if np.any(locs_BC[pores]):
+        # Only adding a source can introduce a conflict with a boundary.
+        if mode == "add" and any(
+            isfinite(self[f"pore.bc.{kind}"][pores]).any() for kind in self["pore.bc"]
+        ):
             raise Exception("BCs present in given pores, can't assign source term")
         prop = "pore.source." + propname.split(".", 1)[1]
         if mode == "add":
@@ -246,13 +246,11 @@ class ReactiveTransport(Transport):
         return self.A * x - self.b
 
     def set_BC(self, pores=None, bctype=[], bcvalues=[], mode="add"):
-        msg = "Source term already present in given pores, can't assign BCs"
-        # Ensure that given pores do not have source terms already set
-        try:
-            for item in self["pore.source"].keys():
-                if np.any(self["pore.source." + item][pores]):
-                    raise Exception(msg)
-        except KeyError:
-            pass
+        # Removal cannot introduce a conflict. The base implementation
+        # dispatches lists of modes back through this method one at a time.
+        if isinstance(mode, str) and mode in ("add", "overwrite"):
+            for item in self["pore.source"]:
+                if np.any(self[f"pore.source.{item}"][pores]):
+                    raise Exception("Source term already present in given pores, can't assign BCs")
         # Assign BCs if above check passes
         super().set_BC(pores=pores, bctype=bctype, bcvalues=bcvalues, mode=mode)
