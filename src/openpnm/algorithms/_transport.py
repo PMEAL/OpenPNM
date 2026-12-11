@@ -148,7 +148,8 @@ class Transport(Algorithm):
             ind = np.isfinite(self['pore.bc.rate'])
             self.b[ind] = self['pore.bc.rate'][ind]
         if 'pore.bc.value' in self.keys():
-            f = self.A.diagonal().mean()
+            datadiag = self.A.diagonal()
+            f = datadiag.mean()
             # Update b (impose bc values)
             ind = np.isfinite(self['pore.bc.value'])
             self.b[ind] = self['pore.bc.value'][ind] * f
@@ -157,13 +158,11 @@ class Transport(Algorithm):
             x_BC[ind] = self['pore.bc.value'][ind]
             self.b[~ind] -= (self.A * x_BC)[~ind]
             # Update A
-            P_bc = self.to_indices(ind)
-            mask = np.isin(self.A.row, P_bc) | np.isin(self.A.col, P_bc)
+            mask = ind[self.A.row] | ind[self.A.col]
             # Remove entries from A for all BC rows/cols
             self.A.data[mask] = 0
             # Add diagonal entries back into A
-            datadiag = self.A.diagonal()
-            datadiag[P_bc] = np.ones_like(P_bc, dtype=float) * f
+            datadiag[ind] = f
             self.A.setdiag(datadiag)
             self.A.eliminate_zeros()
 
