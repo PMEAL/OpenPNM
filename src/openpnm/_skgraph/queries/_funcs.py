@@ -550,9 +550,7 @@ def find_path(network, pairs, weights=None):
     ``scipy.sparse.csgraph`` module
 
     """
-    am = dict_to_am(network)
-    if weights is not None:
-        am.data = np.ones_like(am.row, dtype=int)
+    am = dict_to_am(network, weights=weights)
     pairs = np.array(pairs, ndmin=2)
     paths = csgraph.dijkstra(
         csgraph=am, indices=pairs[:, 0], return_predecessors=True, min_only=False

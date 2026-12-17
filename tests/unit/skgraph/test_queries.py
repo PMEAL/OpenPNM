@@ -225,6 +225,20 @@ class SKGRQueriesTest:
         assert p['edge_paths'][0] == []
         assert p['edge_paths'][1] == [0]
 
+    def test_find_path_weighted(self):
+        g = {
+            'node.coords': np.eye(3),
+            'edge.conns': np.array([[0, 1], [1, 2], [0, 2]]),
+        }
+        w = np.array([1.0, 1.0, 5.0])
+        p = queries.find_path(network=g, pairs=[[0, 2], [2, 0]], weights=w)
+        assert np.all(p['node_paths'][0] == [0, 1, 2])
+        assert np.all(p['edge_paths'][0] == [0, 1])
+        assert np.all(p['node_paths'][1] == [2, 1, 0])
+        assert np.all(p['edge_paths'][1] == [1, 0])
+        p = queries.find_path(network=g, pairs=[[0, 2]])
+        assert np.all(p['node_paths'][0] == [0, 2])
+
 
 if __name__ == '__main__':
     t = SKGRQueriesTest()
