@@ -78,6 +78,27 @@ class IPTest:
         assert len(pc.pc) == 3700
         assert_approx_equal(pc.snwp.max(), 1.000000)
 
+    def test_pc_curve_keeps_network_volumes_and_precision(self):
+        net = op.network.Cubic(shape=[5, 5, 5], spacing=0.0005)
+        net.add_model_collection(
+            op.models.collections.geometry.spheres_and_cylinders)
+        net.regenerate_models()
+        water = op.phase.Water(network=net)
+        mod = op.models.physics.capillary_pressure.washburn
+        water.add_model(propname="throat.entry_pressure", model=mod)
+        alg = op.algorithms.InvasionPercolation(network=net, phase=water)
+        alg.set_inlet_BC(pores=net.pores("top"))
+        alg.run()
+        pvols = net["pore.volume"].copy()
+        tvols = net["throat.volume"].copy()
+        pc = alg.pc_curve()
+        np.testing.assert_array_equal(net["pore.volume"], pvols)
+        np.testing.assert_array_equal(net["throat.volume"], tvols)
+        Pc_max = max(alg["pore.invasion_pressure"].max(),
+                     alg["throat.invasion_pressure"].max())
+        assert pc.pc.max() == Pc_max
+        assert pc.snwp[-1] == pytest.approx(1, abs=1e-12)
+
 
 if __name__ == "__main__":
 
