@@ -249,8 +249,8 @@ class InvasionPercolation(Algorithm):
         tvols = net[self.settings["throat_volume"]]
         tot_vol = np.sum(pvols) + np.sum(tvols)
         # Normalize
-        pvols /= tot_vol
-        tvols /= tot_vol
+        pvols = pvols / tot_vol
+        tvols = tvols / tot_vol
         # Remove trapped volume
         pmask = np.isfinite(self["pore.invasion_sequence"])
         tmask = np.isfinite(self["throat.invasion_sequence"])
@@ -265,7 +265,7 @@ class InvasionPercolation(Algorithm):
         Pcs = np.concatenate((pPc, tPc))
         object_type = np.concatenate((np.ones(pvols.size), np.zeros(tvols.size)))  # classifies throats vs pores now for ordering : 1 = pore, 0 = throat
         data = np.rec.fromarrays(
-            [seqs, object_type, vols, Pcs], formats=["i", "i1", "f", "f"], names=["seq", "object_type", "vol", "Pc"]
+            [seqs, object_type, vols, Pcs], formats=["i", "i1", "f8", "f8"], names=["seq", "object_type", "vol", "Pc"]
         )
         data.sort(axis=0, order="seq")
         pc_curve = namedtuple("pc_curve", ("pc", "snwp"))
