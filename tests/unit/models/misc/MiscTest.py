@@ -137,6 +137,16 @@ class MiscTest:
         assert np.isclose(self.net['throat.seed'].mean(), 0.5)
         assert np.isclose(self.net['pore.seed'].mean(), 0.5)
 
+    def test_neighbor_throats_keeps_input_with_nans(self):
+        net = op.network.Cubic(shape=[3, 1, 1])
+        net['throat.values'] = [1.0, np.nan]
+        f = mods.from_neighbor_throats
+        for mode in ['min', 'max', 'mean', 'sum']:
+            first = f(net, prop='throat.values', mode=mode)
+            second = f(net, prop='throat.values', mode=mode)
+            np.testing.assert_array_equal(second, first)
+            np.testing.assert_array_equal(net['throat.values'], [1.0, np.nan])
+
     def test_neighbor_pores_with_nans(self):
         net = op.network.Cubic(shape=[2, 2, 2])
         net['pore.values'] = 1.0
