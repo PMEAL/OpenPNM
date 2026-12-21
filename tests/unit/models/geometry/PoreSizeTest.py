@@ -65,6 +65,15 @@ class PoreSizeTest:
         net.regenerate_models()
         assert np.amin(net['pore.diameter@not_top']) < 0
 
+    def test_largest_sphere_keeps_fixed_diameter(self):
+        net = op.network.Cubic(shape=[3, 1, 1])
+        net['pore.fixed_diameter'] = [0.2, np.nan, 0.4]
+        first = mods.largest_sphere(net, iters=0)
+        second = mods.largest_sphere(net, iters=0)
+        np.testing.assert_allclose(second, first)
+        np.testing.assert_array_equal(net['pore.fixed_diameter'],
+                                      [0.2, np.nan, 0.4])
+
     def test_equivalent_diameter(self):
         mod = op.models.geometry.pore_size.equivalent_diameter
         self.net['pore.volume'] = 1.0

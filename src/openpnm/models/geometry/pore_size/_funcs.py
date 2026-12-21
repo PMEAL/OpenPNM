@@ -110,7 +110,7 @@ def largest_sphere(
     L = _np.sqrt(_np.sum((C1 - C2)**2, axis=1))
     try:
         # Fetch any existing pore diameters on the network
-        D = network[fixed_diameter]
+        D = network[fixed_diameter].copy()
         # Set any unassigned values (nans) to 0
         D[_np.isnan(D)] = 0
     except KeyError:

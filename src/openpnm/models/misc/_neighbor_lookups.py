@@ -48,7 +48,7 @@ def from_neighbor_throats(target, prop, mode='min', ignore_nans=True):
 
     """
     network = target.network
-    data = target[prop]
+    data = target[prop].copy()
     nans = np.isnan(data)
     im = network.create_incidence_matrix()
     if mode == 'min':
