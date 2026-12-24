@@ -1,4 +1,3 @@
-import numpy as _np
 import scipy.constants as _const
 from openpnm.models import _doctxt
 from openpnm.models.physics.dimensionless import peclet
