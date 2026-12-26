@@ -1,6 +1,7 @@
 import os
 import openpnm as op
 from pathlib import Path
+from types import SimpleNamespace
 import pickle
 
 
@@ -16,6 +17,15 @@ class PoreSpyTest:
         net = proj.network
         assert net.Np == 1637
         assert net.Nt == 2785
+
+    def test_load_PoreSpy_from_results(self):
+        results = SimpleNamespace(network=dict(self.net))
+        results.network['param.voxel_size'] = 1.5e-6
+        net = op.io.network_from_porespy(results)
+        assert net.Np == 1637
+        assert net.Nt == 2785
+        assert net['param.voxel_size'] == 1.5e-6
+        assert results.network['param.voxel_size'] == 1.5e-6
 
     def test_load_PoreSpy_from_file(self):
         proj = op.io.network_from_porespy(filename=self.path)

@@ -9,10 +9,10 @@ def network_from_porespy(filename):
 
     Parameters
     ----------
-    filename : str or dict
-        Can either be a filename pointing to a pickled dictionary, or a
-        handle to a dictionary in memory. The second option lets users
-        avoid the step of saving the dictionary to a file.
+    filename : str, path-like, dict or PoreSpy Results
+        Path to a pickled network dictionary, a network dictionary, or
+        a result object such as the one returned by ``snow2`` with a
+        network dictionary in its ``network`` attribute.
 
     Returns
     -------
@@ -23,6 +23,8 @@ def network_from_porespy(filename):
     # Parse the filename
     if isinstance(filename, dict):
         net = dict(filename)
+    elif isinstance(getattr(filename, 'network', None), dict):
+        net = dict(filename.network)
     else:
         filename = _parse_filename(filename=filename)
         with open(filename, mode='rb') as f:
